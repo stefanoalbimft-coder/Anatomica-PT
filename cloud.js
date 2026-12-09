@@ -1,7 +1,8 @@
-/* Anatomica PT 5.4 BETA — shared pilot, no administrator UI. */
+/* Anatomica PT 5.5 BETA — shared pilot, no administrator UI. */
 const cloud = { active:false, busy:false, blocked:false, conflict:false, session:null, url:'', key:'', revision:0, baseline:'', demo:null, retryAt:0, failures:0, attempt:null, resolve:false, journalKey:null, storageError:false, recovered:false, restoring:false, restoreAt:0, remember:false, roster:[], manager:false };
 // Keep the initial demo completely out of view until explicitly selected.
-let startupMode='loading';
+let startupMode='loading',loginBusy=false;
+const PT_URL='https://ujudurscheqenbkyetmw.supabase.co', PT_KEY='sb_publishable_Rj2fFt5YLsotCSmUiumAfg_XD-tVBtn', PT_REDIRECT='https://stefanoalbimft-coder.github.io/Anatomica-PT/';
 // Minimum branding display on cold start with a remembered session. Network starts immediately.
 const startupShownAt=performance.now(), startupMinMs=3500;
 async function finishStartupBranding(){
@@ -9,11 +10,11 @@ async function finishStartupBranding(){
  if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
 }
 
-function startScreen(mode,message){startupMode=mode;document.documentElement.setAttribute('data-pt-boot','');document.querySelector('.shell').inert=true;$('startupGate').hidden=false;$('startupMessage').textContent=message;$('startupSpinner').hidden=mode!=='loading';$('startRetry').hidden=mode!=='waiting';$('startLogin').hidden=mode!=='welcome';$('startDemo').hidden=mode!=='welcome';}
+function startScreen(mode,message){startupMode=mode;document.documentElement.setAttribute('data-pt-boot','');document.querySelector('.shell').inert=true;$('startupGate').hidden=false;$('startupMessage').textContent=message;$('startupSpinner').hidden=mode!=='loading';$('startRetry').hidden=mode!=='waiting';$('startLoginForm').hidden=mode!=='welcome';}
 function showAgenda(mode){startupMode=mode;$('startupGate').hidden=true;document.documentElement.removeAttribute('data-pt-boot');document.querySelector('.shell').inert=false;}
 $('startRetry').onclick=()=>{cloud.restoreAt=0;void restoreSession();};
-$('startLogin').onclick=()=>loginShared();
-$('startDemo').onclick=()=>{if(!cloud.remember&&!cloud.active&&!cloud.restoring){showAgenda('demo');connectionStatus();render();}};
+$('startLoginForm').onsubmit=e=>{e.preventDefault();void loginShared();};
+$('startForgot').onclick=()=>void recoverPassword();
 const snapshot = () => ({items,requests,leaves,nextId,nextRequestId,clients:Object.fromEntries(trainers.map(t=>[t.name,t.clients])),colors:Object.fromEntries(trainers.map(t=>[t.name,t.color]))});
 window.ptCloudActive=()=>cloud.active;window.ptSharedPersist=sharedPersist;
 const cloneState = v => JSON.parse(JSON.stringify(v));
@@ -107,33 +108,42 @@ async function cloudRead(force=false){
  }catch(e){if(sessionInvalid(e)){writeJournal();forgetSession();resetShared();startScreen('welcome','Accesso non più autorizzato. Accedi con lo stesso account per recuperare le modifiche in attesa.');return;}cloud.blocked=true;cloud.failures++;cloud.retryAt=Date.now()+Math.min(30000,2000*2**Math.min(cloud.failures-1,4));if(writeJournal())sharedStatus((dirty()?'MODIFICHE IN ATTESA · salvate sul dispositivo · ':'')+e.message+' · nuovo tentativo automatico','error');}
  finally{cloudLock(false);}
 }
-function resetShared(){close();cloud.active=false;cloud.roster=[];cloud.manager=false;$('managerBtn').hidden=true;cloud.blocked=false;cloud.conflict=false;cloud.attempt=null;cloud.resolve=false;cloud.retryAt=0;cloud.failures=0;cloud.session=null;cloud.remember=false;cloud.journalKey=null;cloud.storageError=false;cloud.restoring=false;if(cloud.demo){who=cloud.demo.who;applyShared(cloud.demo.state);cloud.demo=null;}$('trainer').disabled=false;$('trainer').value=who;$('trainerLabel').textContent='Simula accesso trainer';$('menuReset').hidden=false;$('reset').hidden=false;$('cloudLogin').hidden=false;document.querySelector('.demo').textContent='DEMO 5.4 BETA';if($('menuModeLabel'))$('menuModeLabel').textContent='Demo · dati salvati su questo dispositivo';cloudLock(false);$('modalSyncStatus').hidden=true;connectionStatus();render();startScreen('welcome','Accedi per aprire la tua agenda condivisa.');}
+function resetShared(){close();cloud.active=false;cloud.roster=[];cloud.manager=false;$('managerBtn').hidden=true;cloud.blocked=false;cloud.conflict=false;cloud.attempt=null;cloud.resolve=false;cloud.retryAt=0;cloud.failures=0;cloud.session=null;cloud.remember=false;cloud.journalKey=null;cloud.storageError=false;cloud.restoring=false;if(cloud.demo){who=cloud.demo.who;applyShared(cloud.demo.state);cloud.demo=null;}$('trainer').disabled=false;$('trainer').value=who;$('trainerLabel').textContent='Trainer';$('menuReset').hidden=true;$('reset').hidden=true;$('cloudLogin').hidden=true;document.querySelector('.demo').textContent='ANATOMICA PT 5.5';$('startPassword').value='';$('loginStatus').textContent='';if($('menuModeLabel'))$('menuModeLabel').textContent='Accesso richiesto';cloudLock(false);$('modalSyncStatus').hidden=true;connectionStatus();render();startScreen('welcome','Accedi per aprire la tua agenda condivisa.');}
 
 async function exitShared(){if(cloud.busy)return;if(dirty()||cloud.attempt){if(!writeJournal()){alert('Le modifiche non sono ancora salvate. Resta nell’app e riprova quando torna la rete.');return;}if(!confirm('Le modifiche in attesa restano su questo dispositivo e saranno recuperate al prossimo accesso con lo stesso account. Uscire?'))return;}
  cloudLock(true);let revoked=false;try{if(navigator.onLine){await refreshSession();await api('/auth/v1/logout?scope=local',{});revoked=true;}}catch(e){}const cleared=forgetSession();resetShared();if(!cleared)sharedStatus('Impossibile rimuovere la sessione dal dispositivo: controlla i dati del browser.','error');else if(!revoked)sharedStatus('Accesso rimosso dal dispositivo. Revoca sul server non confermata.','wait');}
 function activateSession(r){
  if(!r.trainers?.some(t=>t.trainer===r.trainer&&t.active))throw Error('Account non associato a un trainer');if(!Number.isSafeInteger(r.revision))throw Error('Risposta del database non valida');const remote=normalizedState(r.state);const pendingKey=journalKey(cloud.session.user.id,r.trainer);const pending=restoreJournal(pendingKey);
  cloud.demo={state:cloneState(snapshot()),who};who=r.trainer;setRoster(r);applyShared(remote);cloud.active=true;cloud.journalKey=pendingKey;cloud.revision=r.revision;cloud.baseline=JSON.stringify(snapshot());cloud.retryAt=0;cloud.failures=0;cloud.attempt=null;cloud.resolve=false;cloud.blocked=false;cloud.conflict=false;if(pending){cloud.revision=pending.revision;cloud.baseline=JSON.stringify(pending.baseline);cloud.attempt=pending.attempt||null;applyShared(pending.local);}
- try{localStorage.setItem('pt37-config',JSON.stringify({url:cloud.url,key:cloud.key}));}catch(e){}const remembered=persistSession();close();$('trainer').disabled=true;$('trainer').value=who;$('trainerLabel').textContent='Trainer connesso';$('menuReset').hidden=true;$('reset').hidden=true;$('cloudLogin').hidden=true;document.querySelector('.demo').textContent='PILOTA 5.4 BETA';if($('menuModeLabel'))$('menuModeLabel').textContent='Agenda condivisa · trainer connesso';cloudLock(false);render();showAgenda('shared');if(tr(who)?.color==='#cbd5e1')toast('Scegli il tuo colore dal menu');if(pending){if(writeJournal())sharedStatus('Modifiche recuperate dal dispositivo · sincronizzazione in corso…');void cloudRead(true);}else sharedStatus(remembered?'Online · agenda condivisa':'Online · sessione non memorizzabile su questo dispositivo',remembered?'ok':'error');
+ try{localStorage.setItem('pt37-config',JSON.stringify({url:cloud.url,key:cloud.key}));}catch(e){}const remembered=persistSession();close();$('trainer').disabled=true;$('trainer').value=who;$('trainerLabel').textContent='Trainer connesso';$('menuReset').hidden=true;$('reset').hidden=true;$('cloudLogin').hidden=true;document.querySelector('.demo').textContent='PILOTA 5.5 BETA';if($('menuModeLabel'))$('menuModeLabel').textContent='Agenda condivisa · trainer connesso';cloudLock(false);render();showAgenda('shared');if(tr(who)?.color==='#cbd5e1')toast('Scegli il tuo colore dal menu');if(pending){if(writeJournal())sharedStatus('Modifiche recuperate dal dispositivo · sincronizzazione in corso…');void cloudRead(true);}else sharedStatus(remembered?'Online · agenda condivisa':'Online · sessione non memorizzabile su questo dispositivo',remembered?'ok':'error');
 }
 async function restoreSession(){
- if(inviteFlow||cloud.active||cloud.restoring||Date.now()<cloud.restoreAt)return;
+ if(inviteFlow||loginBusy||cloud.active||cloud.restoring||Date.now()<cloud.restoreAt)return;
  let saved;try{saved=savedSession();}catch(e){forgetSession();startScreen('welcome','Sessione locale non leggibile. Accedi nuovamente.');return;}
- if(!saved){if(cloud.remember){cloud.remember=false;cloud.session=null;}if(startupMode!=='demo'&&startupMode!=='welcome')startScreen('welcome','Accedi per aprire la tua agenda condivisa.');return;}
+ if(!saved){if(cloud.remember){cloud.remember=false;cloud.session=null;}if(startupMode!=='welcome')startScreen('welcome','Accedi per aprire la tua agenda condivisa.');return;}
  cloud.restoring=true;cloud.url=saved.url;cloud.key=saved.key;cloud.session=saved.session;cloud.remember=true;$('cloudLogin').disabled=true;document.querySelector('.content').inert=true;$('menuPanel').inert=true;
  if(navigator.onLine)startScreen('loading','Caricamento agenda personale…');
  try{if(!navigator.onLine)throw Error('Connessione assente');const r=await rpc('pt50_read');await finishStartupBranding();activateSession(r);}
  catch(e){if(sessionInvalid(e)||e.message==='Account non associato a un trainer'){forgetSession();cloud.session=null;startScreen('welcome','Accesso non più autorizzato. Accedi nuovamente.');}else{cloud.restoreAt=Date.now()+5000;startScreen('waiting',navigator.onLine?'Agenda temporaneamente non disponibile. Riprovo automaticamente…':'Sei offline. L’accesso è memorizzato. L’agenda si aprirà quando torna Internet.');}}
  finally{cloud.restoring=false;$('cloudLogin').disabled=false;const waiting=cloud.remember&&!cloud.active;document.querySelector('.content').inert=waiting;$('menuPanel').inert=waiting;}
 }
-function loginShared(){
- if(cloud.active||cloud.restoring||cloud.remember)return;const body=sheet('Accesso trainer','Agenda condivisa · versione pilota');const url=el('input'),key=el('input'),email=el('input'),pass=el('input'),status=el('p','sub');url.type='url';url.placeholder='https://progetto.supabase.co';key.placeholder='Publishable key / anon key';email.type='email';email.autocomplete='username';pass.type='password';pass.autocomplete='current-password';
- try{const c=JSON.parse(localStorage.getItem('pt37-config')||'{}');url.value=c.url||'https://ujudurscheqenbkyetmw.supabase.co';key.value=c.key||'sb_publishable_Rj2fFt5YLsotCSmUiumAfg_XD-tVBtn';}catch(e){}
- const login=btn('Accedi','action primary',async()=>{if(login.disabled)return;try{
- const u=new URL(url.value.trim());if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Inserisci il Project URL Supabase HTTPS');const k=key.value.trim();if(k.startsWith('sb_secret_')||(!k.startsWith('sb_publishable_')&&!k.startsWith('eyJ')))throw Error('Usa solo una chiave pubblicabile o anon');if(k.startsWith('eyJ')){const payload=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(payload.role!=='anon')throw Error('Non usare chiavi private o service_role');}
- if(!email.value.trim()||!pass.value)throw Error('Inserisci email e password');login.disabled=true;status.textContent='Accesso in corso…';cloud.url=u.origin;cloud.key=k;cloud.session=parseSession(await api('/auth/v1/token?grant_type=password',{email:email.value.trim(),password:pass.value},false));let r;try{r=await rpc('pt50_read');}catch(e){if(e.code!=='42501')throw e;await rpc('pt52_claim');r=await rpc('pt50_read');}activateSession(r);pass.value='';
- }catch(e){if(cloud.active&&cloud.demo){forgetSession();resetShared();}else if(cloud.demo){who=cloud.demo.who;applyShared(cloud.demo.state);cloud.demo=null;}cloud.session=null;status.textContent=e.message;login.disabled=false;}});
- body.append(el('p','sub','Solo dati fittizi. Serve un account già associato al tuo nome. L’accesso viene ricordato su questo dispositivo. Usa Esci dall’account su dispositivi condivisi.'),field('Project URL',url),field('Chiave pubblica',key),field('Email',email),field('Password',pass),status,login);
+function loginControls(busy){loginBusy=busy;for(const id of ['startLogin','startForgot','startEmail','startPassword'])$(id).disabled=busy;}
+async function loginShared(){
+ if(cloud.active||cloud.restoring||cloud.remember||inviteFlow||loginBusy)return;
+ const email=$('startEmail'),pass=$('startPassword'),status=$('loginStatus');
+ if(!email.reportValidity()||!pass.reportValidity())return;
+ loginControls(true);status.textContent='Accesso in corso…';
+ try{cloud.url=PT_URL;cloud.key=PT_KEY;cloud.session=parseSession(await api('/auth/v1/token?grant_type=password',{email:email.value.trim(),password:pass.value},false));let r;try{r=await rpc('pt50_read');}catch(e){if(e.code!=='42501')throw e;await rpc('pt52_claim');r=await rpc('pt50_read');}activateSession(r);pass.value='';status.textContent='';}
+ catch(e){if(cloud.active||cloud.demo){forgetSession();resetShared();}cloud.session=null;status.textContent=e.message;}
+ finally{loginControls(false);}
+}
+async function recoverPassword(){
+ if(cloud.active||cloud.restoring||cloud.remember||inviteFlow||loginBusy)return;
+ const email=$('startEmail'),status=$('loginStatus');if(!email.reportValidity()){status.textContent='Inserisci prima il tuo indirizzo email.';return;}
+ loginControls(true);status.textContent='Invio richiesta in corso…';
+ try{cloud.url=PT_URL;cloud.key=PT_KEY;await api('/auth/v1/recover?redirect_to='+encodeURIComponent(PT_REDIRECT),{email:email.value.trim()},false);status.textContent='Se l’indirizzo è registrato, riceverai un link per impostare una nuova password. Controlla anche lo spam.';}
+ catch(e){status.textContent=e.status===429?'Troppe richieste: attendi un minuto e riprova.':'Invio non riuscito. Riprova più tardi o contatta il responsabile.';}
+ finally{loginControls(false);}
 }
 $('cloudLogin').onclick=()=>{$('menuClose').click();loginShared()};$('cloudExit').onclick=()=>{$('menuClose').click();void exitShared();};
 $('cloudRetry').onclick=$('cloudResend').onclick=()=>{cloud.retryAt=0;void cloudRead(true)};
@@ -143,7 +153,7 @@ setInterval(()=>{if(cloud.active)void cloudRead();else void restoreSession();},2
 
 function refreshTrainerSelect(){const s=$('trainer');s.replaceChildren();for(const t of trainers.filter(t=>t.active!==false)){const o=el('option','',t.displayName||t.name);o.value=t.name;s.append(o);}s.value=who;}
 function setRoster(r){if(!Array.isArray(r.trainers)||!r.trainers.some(t=>t.trainer===r.trainer&&t.active))throw Error('Registro trainer non valido');const changed=!equal(cloud.roster,r.trainers)||cloud.manager!==r.is_manager;cloud.roster=cloneState(r.trainers);cloud.manager=r.is_manager===true;$('managerBtn').hidden=!cloud.manager;return changed;}
-function manageTrainerPanel(){if(!cloud.active||!cloud.manager)return;$('menuClose').click();const body=sheet('Gestione trainer','Responsabile del centro · 5.4 beta');const status=el('p','sub');status.setAttribute('role','status');body.append(el('p','sub','I colori si scelgono dal menu Colore personale. Invita un collega via email oppure associa un account già confermato. Per chi lascia il centro, trasferisci i clienti e disattiva l’accesso in un’unica operazione.'),status);
+function manageTrainerPanel(){if(!cloud.active||!cloud.manager)return;$('menuClose').click();const body=sheet('Gestione trainer','Responsabile del centro · 5.5 beta');const status=el('p','sub');status.setAttribute('role','status');body.append(el('p','sub','I colori si scelgono dal menu Colore personale. Invita un collega via email oppure associa un account già confermato. Per chi lascia il centro, trasferisci i clienti e disattiva l’accesso in un’unica operazione.'),status);
  const run=async(action,key,value='',ask='')=>{if(!cloud.active||!cloud.manager)return;if(!navigator.onLine||cloud.busy||dirty()||cloud.conflict){status.textContent='Attendi che l’agenda sia sincronizzata, poi riprova.';return;}if(ask&&!confirm(ask))return;const buttons=[...body.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);cloudLock(true);status.textContent='Salvataggio…';try{if(action==='invite'){await refreshSession();await api('/functions/v1/anatomica-invite',{trainer:key,email:value});close();toast('Invito inviato: il trainer deve aprire l’email');}else if(action==='cancelInvite'){await rpc('pt52_cancel_invite',{p_trainer:key});close();toast('Invito annullato');}else if(action==='transfer'){await rpc('pt52_transfer_departure',{p_from:key,p_to:value,p_revision:cloud.revision});close();toast('Clienti trasferiti e trainer disattivato');}else{await rpc('pt50_manage',{p_action:action,p_trainer:key,p_value:value});close();toast('Registro aggiornato');}}catch(e){status.textContent=e.message;}finally{cloudLock(false);buttons.forEach(b=>b.disabled=false);void cloudRead(true);}};
  const name=el('input');name.placeholder='Nome e iniziale, se necessario';name.maxLength=80;body.append(field('Nuovo trainer',name),btn('Aggiungi trainer','action primary',()=>run('add','',name.value.trim())));
  for(const t of cloud.roster){const section=el('section','shared-leaves');section.append(el('h3','',t.display_name),el('p','sub',(t.active?'Attivo':'Disattivato')+' · '+(t.has_account?'Account associato':'Account da associare')+(t.is_manager?' · Responsabile':'')));
@@ -159,18 +169,20 @@ $('managerBtn').onclick=manageTrainerPanel;
 let inviteFlow=false;
 $('modal').addEventListener('cancel',e=>{if(inviteFlow)e.preventDefault();});
 async function openInvite(){
- const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')!=='invite'||!h.get('access_token')||!h.get('refresh_token'))return false;
+ const h=new URLSearchParams(location.hash.slice(1)), q=new URLSearchParams(location.search), type=h.get('type'), recovery=type==='recovery';
+ if(h.has('error')||h.has('error_code')||q.has('error')||q.has('error_code')){history.replaceState(null,'',location.pathname);startScreen('welcome','Link non valido o scaduto. Richiedi un nuovo invito o recupero password.');return false;}
+ if((type!=='invite'&&!recovery)||!h.get('access_token')||!h.get('refresh_token'))return false;
  inviteFlow=true;
  const access=h.get('access_token'),refresh=h.get('refresh_token'),expires=Number(h.get('expires_at'))||Date.now()/1000+Number(h.get('expires_in')||3600);
  history.replaceState(null,'',location.pathname+location.search);
- const body=sheet('Attiva account trainer','Invito personale Anatomica PT');const status=el('p','sub');body.append(status);$('close').hidden=true;
+ const body=sheet(recovery?'Imposta nuova password':'Attiva account trainer',recovery?'Recupero password Anatomica PT':'Invito personale Anatomica PT');const status=el('p','sub');body.append(status);$('close').hidden=true;
  const end=()=>{inviteFlow=false;$('close').hidden=false;cloud.session=null;close();void restoreSession();};
  try{
- if(savedSession()){status.textContent='Questo browser ha già un account connesso. Apri l’invito su un dispositivo personale senza altri account oppure chiedi al responsabile un nuovo invito.';body.append(btn('Torna all’app','action',end));return true;}
- cloud.url='https://ujudurscheqenbkyetmw.supabase.co';cloud.key='sb_publishable_Rj2fFt5YLsotCSmUiumAfg_XD-tVBtn';cloud.session={access_token:access,refresh_token:refresh,expires_at:expires};const user=await api('/auth/v1/user',undefined,true,'GET');cloud.session.user=user;cloud.session=parseSession(cloud.session);
+ if(savedSession()){status.textContent='Questo browser ha già un account connesso. Esci dall’account e richiedi un nuovo link, oppure usa un browser personale senza altri account.';body.append(btn('Torna all’app','action',end));return true;}
+ cloud.url=PT_URL;cloud.key=PT_KEY;cloud.session={access_token:access,refresh_token:refresh,expires_at:expires};const user=await api('/auth/v1/user',undefined,true,'GET');cloud.session.user=user;cloud.session=parseSession(cloud.session);
  const pass=el('input'),confirmPass=el('input');pass.type=confirmPass.type='password';pass.autocomplete=confirmPass.autocomplete='new-password';pass.minLength=confirmPass.minLength=12;
- status.textContent='Account invitato: '+(user.email||'');const activate=btn('Scegli password e accedi','action primary',async()=>{if(activate.disabled)return;if(pass.value.length<12||pass.value!==confirmPass.value){status.textContent='Usa almeno 12 caratteri e conferma la stessa password.';return;}activate.disabled=true;try{await refreshSession();await api('/auth/v1/user',{password:pass.value},true,'PUT');pass.value=confirmPass.value='';await rpc('pt52_claim');const r=await rpc('pt50_read');inviteFlow=false;$('close').hidden=false;activateSession(r);}catch(e){status.textContent=e.message+' · Se la password è già stata impostata, puoi riprovare l’accesso normale.';activate.disabled=false;}});
+ status.textContent=(recovery?'Recupero account: ':'Account invitato: ')+(user.email||'');const activate=btn('Scegli password e accedi','action primary',async()=>{if(activate.disabled)return;if(pass.value.length<12||pass.value!==confirmPass.value){status.textContent='Usa almeno 12 caratteri e conferma la stessa password.';return;}activate.disabled=true;try{await refreshSession();await api('/auth/v1/user',{password:pass.value},true,'PUT');pass.value=confirmPass.value='';if(!recovery)await rpc('pt52_claim');const r=await rpc('pt50_read');inviteFlow=false;$('close').hidden=false;activateSession(r);}catch(e){status.textContent=e.message+' · Se la password è già stata impostata, puoi riprovare l’accesso normale.';activate.disabled=false;}});
  body.append(field('Nuova password',pass),field('Conferma password',confirmPass),activate,btn('Annulla','action',end));
- }catch(e){status.textContent=e.message+' · Chiedi al responsabile di verificare l’invito.';body.append(btn('Torna all’app','action',end));}return true;
+ }catch(e){status.textContent=e.message+' · Richiedi un nuovo link o contatta il responsabile.';body.append(btn('Torna all’app','action',end));}return true;
 }
 void (async()=>{if(!await openInvite())await restoreSession();})();
