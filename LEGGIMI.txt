@@ -1,3 +1,6 @@
+ANATOMICA PT 3.8 — correzione avvio/cache/sincronizzazione
+Sostituire tutti i file web nel repository Anatomica-PT. Non rieseguire SQL: usa lo stesso progetto e gli stessi account 3.7. Aprire con ?v=38 e controllare il numero di versione. Il codice cloud ora è incorporato in index.html. Solo clienti fittizi fino alla verifica sicurezza e dei permessi sul database reale.
+
 VERSIONE CONFIGURATA — URL e chiave pubblicabile precompilati. Non rieseguire SQL se database e account sono già configurati. Pubblicare i sei file web, aprire Menu > Accedi al centro condiviso e usare email e password. Solo dati fittizi fino alla verifica sicurezza.
 
 ANATOMICA PT 3.7 — PILOTA TRA TRAINER
