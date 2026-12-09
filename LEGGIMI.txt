@@ -1,4 +1,4 @@
-ANATOMICA PT 4.0 — sincronizzazione con unione automatica
-Aggiornare tutti i dispositivi insieme. Prima verificare che 3.9 non abbia modifiche pendenti. Sostituire i file web in Anatomica-PT. Non eseguire SQL: mantiene la funzione già corretta. Aprire con ?v=40, accedere nuovamente.
-Conflitti su elementi distinti: unione automatica. Conflitto sullo stesso elemento: scelta esplicita, senza sovrascrittura automatica. Gli errori di rete vengono ritentati; le modifiche non confermate restano in memoria, non chiudere la pagina.
-Solo clienti fittizi fino all’audit dei permessi e dei backup.
+ANATOMICA PT 4.1 — salvataggio persistente delle modifiche in attesa
+Aggiornare tutti i dispositivi insieme, dopo aver sincronizzato la 4.0. Sostituire tutti i file in Anatomica-PT. Non eseguire SQL. Aprire con ?v=41, accedere con lo stesso account.
+Quando si perde la connessione, le modifiche sono salvate nella memoria locale del browser, anche dopo la chiusura. Alla riapertura, con Internet disponibile, accedere con lo stesso account: l’app recupera e unisce le modifiche. I conflitti sullo stesso elemento richiedono una scelta.
+Non usare navigazione in incognito, non cancellare i dati del sito, non usare piu schede dello stesso account nello stesso profilo browser. Se il browser elimina i dati locali o il dispositivo si perde, le modifiche non sincronizzate possono andare perse. Nessuna password o token memorizzato nella coda; i dati in attesa non sono cifrati dall’app. Solo clienti fittizi fino all’audit completo.
