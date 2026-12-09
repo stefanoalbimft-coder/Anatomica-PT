@@ -1,6 +1,7 @@
-ANATOMICA PT 5.1 BETA — solo dati fittizi
-1. Prima sincronizzare tutte le app. Non modificare Supabase se la 5.0 è già installata.
-2. Sostituire tutti i 7 file web su GitHub. Primo passaggio alla 5.1: aprire il link stabile https://stefanoalbimft-coder.github.io/Anatomica-PT/ e chiudere eventuali vecchie schede. Se necessario aggiornare il browser una volta.
-3. Dalla 5.1: controllo automatico all’apertura, ritorno in primo piano e ogni minuto mentre la pagina è visibile. Menu > Controlla aggiornamenti. Il pulsante compare se il worker nuovo è pronto. Aggiornamento volontario soltanto con agenda sincronizzata e nessuna finestra aperta. Non cancella la sessione né la memoria locale.
-4. Per ogni nuova versione, aggiornare il marker anatomica-release in index.html, la VERSION nello script aggiornamenti, le etichette della versione e RELEASE in sw.js. Non cambiare URL di registrazione del worker o le chiavi di sessione/journal. Pubblicare tutti i file insieme.
-5. Inviti automatici, trasferimento clienti e audit finale non inclusi; i test sul servizio reale restano necessari.
+ANATOMICA PT 5.2 BETA — dati fittizi fino al collaudo.
+1. Prima sincronizzare e chiudere tutte le app. Eseguire SQL 5.2 separato su Supabase e verificare il risultato.
+2. Inviti via email: occorre configurare SMTP, URL di redirect https://stefanoalbimft-coder.github.io/Anatomica-PT/ e pubblicare su Supabase la Edge Function anatomica-invite (file .ts separato). Nessun segreto va su GitHub. La funzione verifica il JWT e il ruolo sul database. Non modificare la conferma email.
+3. Pubblicare insieme i 7 file web su GitHub. Dalla 5.1, usare Controlla aggiornamenti o l’avviso quando il worker è pronto. Il link rimane invariato.
+4. Responsabile: Menu > Gestione trainer > profilo senza account > email > Invia invito email. Il trainer apre l’invito, sceglie la password e viene associato al profilo tramite email verificata. Se la mail non arriva, verificare SMTP e account in Auth; la consegna non è garantita. Un invito dura 7 giorni al massimo (anche il link Auth ha una propria scadenza). Per account esistenti confermati resta il pulsante Associa account esistente.
+5. Trasferisci e disattiva: tutti i clienti e le sedute future di un trainer vanno a un solo collega attivo con account. L’operazione è atomica, conserva pacchetti e storico delle ore, non cancella l’account; blocca conflitti, richieste pendenti e sovrapposizioni. Prima sincronizzare tutti i dispositivi del trainer in uscita. Collaudare con dati fittizi.
+6. Non è ancora una versione certificata GDPR. Le prove sul database reale, il recapito email e l’aggiornamento PWA effettivo restano da verificare.
