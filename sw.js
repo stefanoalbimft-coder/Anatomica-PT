@@ -1,5 +1,5 @@
 // Anatomica PT — stable worker URL. Bump RELEASE and HTML marker for each release.
-const RELEASE='5.3';
+const RELEASE='5.4';
 const PREFIX='anatomica-pt-pwa:'+new URL(self.registration.scope).pathname+':';
 const CACHE=PREFIX+RELEASE;
 const root=new URL(self.registration.scope);
