@@ -1,3 +1,7 @@
-ANATOMICA PT 4.2 — accesso persistente con rinnovo automatico
-Sostituire tutti i file dopo avere sincronizzato tutti i dispositivi. Nessun SQL necessario. Aprire ?v=42 e accedere una volta. Alla riapertura con rete disponibile l’app ripristina la sessione e le modifiche pendenti. Se manca la rete all’avvio, attende la connessione; non mostra dati condivisi non verificati. La coda 4.1 è compatibile.
-Non impostare scadenze di sessione o inattività in Supabase se si desidera una sessione senza limite temporale. Non disattivare scadenza JWT, rotazione dei refresh token o revoca. In caso di revoca, cambio password o cancellazione dei dati del browser, può essere necessario accedere nuovamente. Nessuna password salvata. Token e modifiche pendenti sono conservati in localStorage e non cifrati dall’app. Usare dispositivi personali protetti; una sola scheda per profilo browser, niente incognito. Esci dall’account per rimuovere l’accesso locale e revocare la sessione corrente quando online. Solo dati fittizi fino all’audit completo.
+ANATOMICA PT 5.0 BETA - solo dati fittizi
+1. Prima sincronizzare e chiudere TUTTE le app 4.2. Eseguire il file SQL Gestione separato su Supabase.
+2. Sostituire tutti i 7 file web su GitHub e aprire ?v=50.
+3. Stefano: Menu > Gestione trainer. Gli altri non devono vedere la voce.
+4. Nuovi profili con colore neutro; ciascuno sceglie il colore. Creare e confermare gli account in Authentication > Users, poi associare via email dal pannello.
+5. Disattivazione bloccata se ci sono clienti o sedute future o richieste pendenti. Nessuna cancellazione dello storico.
+Inviti automatici, trasferimento clienti e audit finale non inclusi. Non tornare alla 4.2 senza adeguare il database: non conosce il registro dinamico.
