@@ -1,7 +1,6 @@
-ANATOMICA PT 5.0 BETA - solo dati fittizi
-1. Prima sincronizzare e chiudere TUTTE le app 4.2. Eseguire il file SQL Gestione separato su Supabase.
-2. Sostituire tutti i 7 file web su GitHub e aprire ?v=50.
-3. Stefano: Menu > Gestione trainer. Gli altri non devono vedere la voce.
-4. Nuovi profili con colore neutro; ciascuno sceglie il colore. Creare e confermare gli account in Authentication > Users, poi associare via email dal pannello.
-5. Disattivazione bloccata se ci sono clienti o sedute future o richieste pendenti. Nessuna cancellazione dello storico.
-Inviti automatici, trasferimento clienti e audit finale non inclusi. Non tornare alla 4.2 senza adeguare il database: non conosce il registro dinamico.
+ANATOMICA PT 5.1 BETA — solo dati fittizi
+1. Prima sincronizzare tutte le app. Non modificare Supabase se la 5.0 è già installata.
+2. Sostituire tutti i 7 file web su GitHub. Primo passaggio alla 5.1: aprire il link stabile https://stefanoalbimft-coder.github.io/Anatomica-PT/ e chiudere eventuali vecchie schede. Se necessario aggiornare il browser una volta.
+3. Dalla 5.1: controllo automatico all’apertura, ritorno in primo piano e ogni minuto mentre la pagina è visibile. Menu > Controlla aggiornamenti. Il pulsante compare se il worker nuovo è pronto. Aggiornamento volontario soltanto con agenda sincronizzata e nessuna finestra aperta. Non cancella la sessione né la memoria locale.
+4. Per ogni nuova versione, aggiornare il marker anatomica-release in index.html, la VERSION nello script aggiornamenti, le etichette della versione e RELEASE in sw.js. Non cambiare URL di registrazione del worker o le chiavi di sessione/journal. Pubblicare tutti i file insieme.
+5. Inviti automatici, trasferimento clienti e audit finale non inclusi; i test sul servizio reale restano necessari.
