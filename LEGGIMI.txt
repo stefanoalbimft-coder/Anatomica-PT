@@ -1,0 +1,28 @@
+VERSIONE CONFIGURATA — URL e chiave pubblicabile precompilati. Non rieseguire SQL se database e account sono già configurati. Pubblicare i sei file web, aprire Menu > Accedi al centro condiviso e usare email e password. Solo dati fittizi fino alla verifica sicurezza.
+
+ANATOMICA PT 3.7 — PILOTA TRA TRAINER
+
+1. Conservare il backup della versione 3.6. Estrarre lo ZIP e pubblicare index.html,
+   cloud.js, sw.js, manifest.webmanifest e le due icone nel repository GitHub Pages.
+2. In Supabase, aprire il progetto Anatomica (o un progetto separato di prova),
+   SQL Editor > New query, incollare setup_supabase.sql e premere Run.
+   Lo script crea tabelle separate dalle precedenti e parte con agenda vuota.
+3. In Authentication > Users creare due utenti di prova, con email e password.
+   Copiare gli UUID degli utenti e associare ciascun nome con una query:
+   insert into pt37_private.members(user_id,trainer) values ('UUID-REALE','Stefano');
+   Ripetere per Andrea o un altro trainer presente nell'app.
+4. Aprire l'app > Menu > Accedi al centro condiviso. Inserire Project URL,
+   chiave publishable (oppure anon), email e password. MAI usare service_role
+   o secret key. Ogni dispositivo deve accedere con il proprio account.
+5. Testare con due trainer e dati fittizi: appuntamento, ferie, sostituzione,
+   cancellazione, pacchetto. Il calendario si aggiorna periodicamente (5 secondi
+   circa, quando l'app è visibile e non ci sono finestre di modifica aperte).
+
+LIMITI: prototipo da verificare su Supabase reale. Non è pronto per dati reali.
+I membri possono leggere l'intero stato condiviso, inclusi i dati dei clienti;
+la protezione granulare delle richieste e delle sostituzioni è da completare.
+In caso di conflitto o rete assente le modifiche sono bloccate e la ricarica
+scarta la modifica non confermata: ripeterla dopo la sincronizzazione.
+Nessun push, nessun backup automatico, nessuna migrazione dei dati della demo,
+nessuna modifica condivisa offline. Il login è mantenuto solo in memoria.
+Il menu demo mantiene le sue funzioni e i suoi dati locali separati.
