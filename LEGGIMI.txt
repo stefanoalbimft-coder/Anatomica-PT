@@ -1,4 +1,4 @@
-ANATOMICA PT 3.9 — correzione blocco durante il salvataggio
-Sostituire tutti i file web nel repository Anatomica-PT. Non rieseguire SQL. Aprire con ?v=39.
-Il salvataggio non disabilita menu, agenda o finestra cliente. Modifiche successive vengono inviate in sequenza. In caso di errore, lo stato non salvato resta in memoria; riprovare il salvataggio o ricaricare dal server previa conferma. In caso di conflitto, ricaricare e ripetere la modifica. Non chiudere la pagina se ci sono modifiche non confermate.
-Solo dati fittizi: la sicurezza e il database reale devono essere verificati. Non è un sistema offline affidabile.
+ANATOMICA PT 4.0 — sincronizzazione con unione automatica
+Aggiornare tutti i dispositivi insieme. Prima verificare che 3.9 non abbia modifiche pendenti. Sostituire i file web in Anatomica-PT. Non eseguire SQL: mantiene la funzione già corretta. Aprire con ?v=40, accedere nuovamente.
+Conflitti su elementi distinti: unione automatica. Conflitto sullo stesso elemento: scelta esplicita, senza sovrascrittura automatica. Gli errori di rete vengono ritentati; le modifiche non confermate restano in memoria, non chiudere la pagina.
+Solo clienti fittizi fino all’audit dei permessi e dei backup.
