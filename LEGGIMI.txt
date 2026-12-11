@@ -1,3 +1,6 @@
+ANATOMICA PT 5.8 BETA — aggiornamento dalla 5.7. Pubblicare tutti i 9 file web. Nessuna modifica SQL o Edge Function. Dopo una risposta ok:true della funzione inviti appare un avviso Invio confermato, con destinatario e email; in caso di errore o risposta non confermata appare un avviso distinto. La conferma non prova il recapito nella casella. Verificare su dati fittizi.
+
+ISTRUZIONI PRECEDENTI (storico):
 ANATOMICA PT 5.6 BETA — dati fittizi fino al collaudo.
 Aggiornamento dalla 5.5: sincronizzare tutti i dispositivi prima di pubblicare i sette file su GitHub. Nessuna nuova query SQL.
 Avvio: nome Stefano Albi in evidenza e durata minima di 3,5 secondi al ripristino di una sessione memorizzata; schermata di caricamento, ripristino sessione e apertura agenda condivisa. Accesso solo con email e password; demo non accessibile. Uscita nel menu. Se si apre senza rete, attendere la connessione: non viene mostrata una copia condivisa non verificata. Le modifiche offline in attesa sono preservate come nella 5.2.

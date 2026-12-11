@@ -1,5 +1,5 @@
-// Anatomica PT 5.7: network-first, canonical HTML, offline fallback.
-const RELEASE='5.7';
+// Anatomica PT 5.8: network-first, canonical HTML, offline fallback.
+const RELEASE='5.8';
 const root=new URL(self.registration.scope);
 const PREFIX='anatomica-pt-pwa:'+root.pathname+':';
 const CACHE=PREFIX+RELEASE;
