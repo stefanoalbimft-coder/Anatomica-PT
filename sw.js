@@ -1,50 +1,38 @@
-// Anatomica PT — stable worker URL. Bump RELEASE and HTML marker for each release.
-const RELEASE='5.6';
-const PREFIX='anatomica-pt-pwa:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PREFIX+RELEASE;
+// Anatomica PT 5.7: network-first, canonical HTML, offline fallback.
+const RELEASE='5.7';
 const root=new URL(self.registration.scope);
-const asset=n=>new URL(n,root).href;
-// Cloudflare redirects index.html to the directory URL. Cache the canonical URL.
+const PREFIX='anatomica-pt-pwa:'+root.pathname+':';
+const CACHE=PREFIX+RELEASE;
 const HOME=root.href;
-const LEGACY=asset('index.html');
-const ASSETS=['manifest.webmanifest','icon-192.png','icon-512.png'].map(asset);
-async function loadHome(){
- const url=new URL(HOME);url.searchParams.set('release',RELEASE);
- const response=await fetch(url.href,{cache:'reload',redirect:'follow'});
- if(!response.ok||new URL(response.url).origin!==root.origin||!['text/html','application/xhtml+xml'].some(t=>(response.headers.get('Content-Type')||'').includes(t)))throw Error('Pagina non disponibile');
- const html=await response.text();
- if(!html.includes('name="anatomica-release" content="'+RELEASE+'"'))throw Error('Release HTML non ancora pubblicata');
- // A followed redirect must never be returned as a navigation response in Safari.
- // Store a new, non-redirected response; keep applicable security headers.
- const headers=new Headers(response.headers);
+const LEGACY=new URL('index.html',root).pathname;
+const ASSETS=['manifest.webmanifest','icon-192.png','icon-512.png'].map(n=>new URL(n,root).href);
+const marker='name="anatomica-release" content="'+RELEASE+'"';
+async function freshHome(){
+ const r=await fetch(HOME,{cache:'no-store',redirect:'follow'});
+ if(!r.ok||!r.url||new URL(r.url).origin!==root.origin||!(r.headers.get('Content-Type')||'').includes('text/html'))throw Error('HTML non disponibile');
+ const html=await r.text();
+ if(!html.includes('name="anatomica-release"'))throw Error('Pagina non riconosciuta');
+ const headers=new Headers(r.headers);
  for(const name of ['content-encoding','content-length','transfer-encoding','location','etag','last-modified','content-range'])headers.delete(name);
- return new Response(html,{status:200,headers});
+ return {response:new Response(html,{status:200,headers}),current:html.includes(marker)};
 }
-self.addEventListener('install',event=>event.waitUntil((async()=>{
- const cache=await caches.open(CACHE);
- await cache.put(HOME,await loadHome());
- await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));
- // One-time repair: the old worker may prevent its own UI from opening.
- // Activate without forcing any open page to reload or clearing localStorage.
- // Future releases should again wait for PT_ACTIVATE as in 5.5.
+async function save(response){try{await (await caches.open(CACHE)).put(HOME,response);}catch(_){} }
+async function cachedHome(){try{const r=await (await caches.open(CACHE)).match(HOME);if(r&&r.ok&&!r.redirected)return r;}catch(_){}return null;}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ // A failed precache must not trap devices under the previous broken worker.
+ try{const result=await freshHome();if(result.current)await save(result.response);}catch(_){}
  await self.skipWaiting();
 })()));
-self.addEventListener('message',event=>{
- if(event.data?.type==='PT_VERSION')event.ports[0]?.postMessage({version:RELEASE});
- if(event.data?.type==='PT_ACTIVATE')event.waitUntil(self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('message',e=>{
+ if(e.data?.type==='PT_VERSION')e.ports[0]?.postMessage({version:RELEASE});
+ if(e.data?.type==='PT_ACTIVATE')e.waitUntil(self.skipWaiting());
 });
-self.addEventListener('activate',event=>event.waitUntil((async()=>{
- const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();
-})()));
-self.addEventListener('fetch',event=>{
- const req=event.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==root.origin)return;
- if(req.mode==='navigate'&&(u.pathname===root.pathname||u.pathname===new URL(LEGACY).pathname)){
-  event.respondWith((async()=>{
-   const cache=await caches.open(CACHE);const cached=await cache.match(HOME);
-   if(cached&&cached.ok&&!cached.redirected)return cached;
-   try{const response=await loadHome();await cache.put(HOME,response.clone());return response;}
-   catch(_){return new Response('Anatomica PT: connessione o aggiornamento non disponibile. Riprova con Internet attivo.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}
-  })());return;
- }
- if(ASSETS.includes(u.origin+u.pathname))event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(u.origin+u.pathname)||fetch(req);})());
+self.addEventListener('fetch',e=>{
+ const req=e.request,u=new URL(req.url);
+ if(req.method!=='GET'||u.origin!==root.origin||req.mode!=='navigate'||(u.pathname!==root.pathname&&u.pathname!==LEGACY))return;
+ e.respondWith((async()=>{
+  try{const {response,current}=await freshHome();if(current)await save(response.clone());return response;}
+  catch(_){const cached=await cachedHome();if(cached)return cached;return new Response('Anatomica PT: connessione necessaria per il primo caricamento. Riprova online.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}
+ })());
 });
